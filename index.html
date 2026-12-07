@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loja</title>
+  <meta name="description" content="Produtos à venda">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23ff5a36'/><path d='M10 12h12l-1.2 11H11.2z' fill='white'/><path d='M13 12a3 3 0 0 1 6 0' stroke='white' stroke-width='2' fill='none'/></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="./" class="brand"><span class="brand-mark"></span><span id="storeName">Loja</span></a>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Buscar produtos" autocomplete="off">
+      </label>
+      <button class="icon-btn cart-btn" id="openCart" aria-label="Abrir carrinho">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1.2 12.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+        <span class="badge" id="cartCount" hidden>0</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <p class="eyebrow" id="heroEyebrow">Novidades</p>
+      <h1 id="heroTitle">Peças escolhidas a dedo.</h1>
+      <p class="hero-sub" id="heroSub">Confira os itens disponíveis e fale com a gente para comprar.</p>
+    </section>
+
+    <section class="wrap">
+      <div class="toolbar">
+        <div class="chips" id="chips" role="tablist"></div>
+        <select id="sort" class="select" aria-label="Ordenar">
+          <option value="recent">Mais recentes</option>
+          <option value="low">Menor preço</option>
+          <option value="high">Maior preço</option>
+          <option value="name">Nome (A–Z)</option>
+        </select>
+      </div>
+      <div class="grid" id="grid" aria-live="polite"></div>
+      <div class="empty" id="empty" hidden></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>© <span id="year"></span> <span id="footName">Loja</span></span>
+      <span class="footer-links" id="footLinks"></span>
+    </div>
+  </footer>
+
+  <!-- Product modal -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <article class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+      <button class="icon-btn modal-close" data-close aria-label="Fechar">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="gallery">
+        <div class="gallery-main" id="gMain"></div>
+        <div class="gallery-thumbs" id="gThumbs"></div>
+      </div>
+      <div class="detail">
+        <p class="eyebrow" id="mCat"></p>
+        <h2 id="mTitle"></h2>
+        <p class="price-lg" id="mPrice"></p>
+        <div class="desc" id="mDesc"></div>
+        <div class="detail-actions">
+          <button class="btn btn-primary" id="mAdd">Adicionar ao carrinho</button>
+          <a class="btn btn-ghost" id="mAsk" target="_blank" rel="noopener">Perguntar sobre o item</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- Cart drawer -->
+  <aside class="drawer" id="drawer" hidden>
+    <div class="modal-backdrop" data-close-cart></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Carrinho">
+      <div class="drawer-head">
+        <h3>Seu carrinho</h3>
+        <button class="icon-btn" data-close-cart aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="drawer-body" id="cartList"></div>
+      <div class="drawer-foot">
+        <div class="total-row"><span>Total</span><strong id="cartTotal">R$ 0,00</strong></div>
+        <a class="btn btn-primary btn-block" id="checkout" target="_blank" rel="noopener">Finalizar pedido</a>
+        <p class="hint" id="checkoutHint"></p>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="assets/common.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

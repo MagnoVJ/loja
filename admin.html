@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23131313'/><circle cx='16' cy='13' r='4' fill='white'/><path d='M8 25a8 8 0 0 1 16 0' fill='white'/></svg>">
+</head>
+<body>
+  <!-- Login -->
+  <section class="login-wrap" id="loginView" hidden>
+    <form class="login-card" id="loginForm">
+      <span class="brand"><span class="brand-mark"></span>Painel Admin</span>
+      <h1>Entrar</h1>
+      <p class="lead">Use um token do GitHub com permissão de escrita no repositório da loja. Ele fica salvo só neste navegador.</p>
+      <div class="field">
+        <label for="token">Token do GitHub</label>
+        <input class="input" id="token" type="password" autocomplete="off" placeholder="github_pat_…" required>
+      </div>
+      <details class="adv">
+        <summary>Repositório</summary>
+        <div class="row-2">
+          <div class="field"><label for="owner">Usuário</label><input class="input" id="owner" required></div>
+          <div class="field"><label for="repo">Repositório</label><input class="input" id="repo" required></div>
+        </div>
+        <div class="field"><label for="branch">Branch</label><input class="input" id="branch" value="main" required></div>
+      </details>
+      <button class="btn btn-primary btn-block" id="loginBtn">Entrar no painel</button>
+      <div class="help">
+        <b>Como criar o token (uma vez só):</b>
+        <ol>
+          <li>Abra <a id="tokenLink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a>.</li>
+          <li>Em <i>Repository access</i>, escolha <i>Only select repositories</i> e selecione o repositório da loja.</li>
+          <li>Em <i>Permissions → Contents</i>, escolha <b>Read and write</b>.</li>
+          <li>Gere, copie e cole aqui.</li>
+        </ol>
+      </div>
+    </form>
+  </section>
+
+  <!-- App -->
+  <div id="appView" hidden>
+    <header class="admin-top">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="./" target="_blank" title="Ver loja"><span class="brand-mark"></span><span id="aStoreName">Loja</span></a>
+        <nav class="tabs" role="tablist">
+          <button role="tab" data-tab="products" aria-selected="true">Produtos</button>
+          <button role="tab" data-tab="settings" aria-selected="false">Loja</button>
+        </nav>
+        <div class="admin-actions">
+          <button class="icon-btn" id="logout" title="Sair" aria-label="Sair">
+            <svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main wrap">
+      <!-- Product list -->
+      <section id="listView">
+        <div class="section-head">
+          <div><h2>Produtos</h2><p>Cadastre, edite e marque itens como vendidos.</p></div>
+          <button class="btn btn-accent" id="newBtn">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Novo produto
+          </button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>À venda</span><strong id="stAvail">0</strong></div>
+          <div class="stat"><span>Vendidos</span><strong id="stSold">0</strong></div>
+          <div class="stat"><span>Valor em estoque</span><strong id="stValue">R$ 0</strong></div>
+        </div>
+        <label class="search" style="max-width:none;margin:0 0 14px">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="aSearch" type="search" placeholder="Filtrar produtos">
+        </label>
+        <div class="plist" id="plist"></div>
+        <div class="empty" id="aEmpty" hidden></div>
+      </section>
+
+      <!-- Editor -->
+      <section id="editView" hidden>
+        <button class="back-link" id="backBtn"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg> Voltar aos produtos</button>
+        <div class="section-head"><div><h2 id="editTitle">Novo produto</h2></div></div>
+        <form id="editForm" class="editor" novalidate>
+          <div style="display:grid;gap:22px">
+            <div class="panel">
+              <h3>Fotos</h3>
+              <label class="dropzone" id="drop">
+                <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                <strong>Clique para escolher</strong> ou arraste as fotos aqui<br>
+                <small>JPG, PNG ou WebP · a primeira foto é a capa</small>
+                <input type="file" id="fileInput" accept="image/*" multiple hidden>
+              </label>
+              <div class="photos" id="photos"></div>
+            </div>
+            <div class="panel">
+              <h3>Informações</h3>
+              <div class="field"><label for="fName">Nome do produto</label><input class="input" id="fName" maxlength="120" required></div>
+              <div class="row-2">
+                <div class="field">
+                  <label for="fPrice">Preço</label>
+                  <div class="price-input"><span>R$</span><input class="input" id="fPrice" inputmode="decimal" placeholder="0,00" required></div>
+                </div>
+                <div class="field">
+                  <label for="fCat">Categoria</label>
+                  <input class="input" id="fCat" list="catList" maxlength="40" placeholder="Ex.: Roupas">
+                  <datalist id="catList"></datalist>
+                </div>
+              </div>
+              <div class="field"><label for="fDesc">Descrição</label><textarea class="textarea" id="fDesc" maxlength="3000" placeholder="Detalhes, medidas, estado de conservação…"></textarea></div>
+            </div>
+          </div>
+          <div style="display:grid;gap:22px">
+            <div class="panel">
+              <h3>Status</h3>
+              <div class="switch-row"><div><b>Destaque</b><small>Aparece primeiro na vitrine</small></div><label class="switch"><input type="checkbox" id="fFeat"><span></span></label></div>
+              <div class="switch-row"><div><b>Vendido</b><small>Continua visível, mas sem opção de compra</small></div><label class="switch"><input type="checkbox" id="fSold"><span></span></label></div>
+            </div>
+            <div class="panel">
+              <h3>Pré-visualização</h3>
+              <div class="preview-card" id="preview"></div>
+            </div>
+          </div>
+        </form>
+        <div class="sticky-save">
+          <button class="btn btn-danger" id="delBtn" type="button" hidden>Excluir</button>
+          <button class="btn btn-primary" id="saveBtn" type="button">Salvar e publicar</button>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section id="settingsView" hidden>
+        <div class="section-head"><div><h2>Sua loja</h2><p>Nome, textos da página inicial e contatos para receber pedidos.</p></div></div>
+        <form class="editor" id="settingsForm">
+          <div class="panel">
+            <h3>Identidade</h3>
+            <div class="field"><label for="sName">Nome da loja</label><input class="input" id="sName" maxlength="40"></div>
+            <div class="field"><label for="sEyebrow">Chamada pequena</label><input class="input" id="sEyebrow" maxlength="40"></div>
+            <div class="field"><label for="sTitle">Título principal</label><input class="input" id="sTitle" maxlength="80"></div>
+            <div class="field"><label for="sSub">Subtítulo</label><textarea class="textarea" style="min-height:90px" id="sSub" maxlength="240"></textarea></div>
+          </div>
+          <div class="panel">
+            <h3>Contato para pedidos</h3>
+            <div class="field"><label for="sWhats">WhatsApp</label><input class="input" id="sWhats" inputmode="tel" placeholder="55 11 99999-9999"><small>Com código do país (55) e DDD. Os pedidos do carrinho chegam por aqui.</small></div>
+            <div class="field"><label for="sEmail">E-mail</label><input class="input" id="sEmail" type="email" placeholder="voce@exemplo.com"><small>Usado se o WhatsApp estiver vazio.</small></div>
+            <div class="field"><label for="sInsta">Instagram</label><input class="input" id="sInsta" placeholder="@sualoja"></div>
+          </div>
+        </form>
+        <div class="sticky-save"><button class="btn btn-primary" id="saveSettings" type="button">Salvar e publicar</button></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="assets/common.js"></script>
+  <script src="assets/admin.js"></script>
+</body>
+</html>
