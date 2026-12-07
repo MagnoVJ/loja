@@ -50,6 +50,7 @@
         <a class="brand" href="./" target="_blank" title="Ver loja"><span class="brand-mark"></span><span id="aStoreName">Loja</span></a>
         <nav class="tabs" role="tablist">
           <button role="tab" data-tab="products" aria-selected="true">Produtos</button>
+          <button role="tab" data-tab="traffic" aria-selected="false">Acessos</button>
           <button role="tab" data-tab="settings" aria-selected="false">Loja</button>
         </nav>
         <div class="admin-actions">
@@ -133,6 +134,77 @@
         </div>
       </section>
 
+      <!-- Traffic -->
+      <section id="trafficView" hidden>
+        <div class="section-head">
+          <div><h2>Acessos</h2><p>Quem está na loja agora e o histórico de visitas.</p></div>
+          <span class="live" id="liveBadge" hidden><i></i> Ao vivo</span>
+        </div>
+
+        <div id="trafficSetup" hidden>
+          <div class="editor">
+            <div class="panel">
+              <h3>Ativar estatísticas de acesso</h3>
+              <p class="muted-p">O GitHub Pages não guarda dados, então as visitas ficam num banco gratuito do Firebase (Google). Configure uma vez:</p>
+              <ol class="steps">
+                <li>Abra o <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Console do Firebase</a> e clique em <b>Criar projeto</b> (pode desativar o Google Analytics).</li>
+                <li>No menu <b>Criação → Realtime Database</b>, clique em <b>Criar banco de dados</b>, escolha o local e o <b>modo bloqueado</b>.</li>
+                <li>Na aba <b>Regras</b>, apague tudo, cole as regras ao lado e clique em <b>Publicar</b>.</li>
+                <li>Na aba <b>Dados</b>, copie o endereço que aparece no topo (termina em <code>firebaseio.com</code> ou <code>firebasedatabase.app</code>) e cole abaixo.</li>
+              </ol>
+              <div class="field"><label for="fbUrl">Endereço do banco</label><input class="input" id="fbUrl" placeholder="https://sua-loja-default-rtdb.firebaseio.com" autocomplete="off"></div>
+              <button class="btn btn-primary" id="fbSave" type="button">Salvar e ativar</button>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>Regras do banco</h3><button class="btn btn-ghost btn-sm" id="copyRules" type="button">Copiar</button></div>
+              <pre class="code" id="rulesText"></pre>
+              <p class="muted-p small">As regras só permitem somar visitas e registrar acessos, sem apagar nem alterar o histórico. Nenhum IP ou dado pessoal é guardado.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="trafficData" hidden>
+          <div class="stats stats-4">
+            <div class="stat stat-live"><span><i class="dot"></i>Online agora</span><strong id="tNow">–</strong></div>
+            <div class="stat"><span>Visitas hoje</span><strong id="tToday">–</strong></div>
+            <div class="stat"><span>Visitantes hoje</span><strong id="tTodayU">–</strong></div>
+            <div class="stat"><span id="tRangeLabel">Visitas em 30 dias</span><strong id="tRange">–</strong></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Visitas por dia</h3>
+              <div class="seg" id="tDays" role="tablist">
+                <button data-days="7" aria-selected="false">7 dias</button>
+                <button data-days="30" aria-selected="true">30 dias</button>
+                <button data-days="90" aria-selected="false">90 dias</button>
+              </div>
+            </div>
+            <div class="chart" id="tChart"></div>
+          </div>
+
+          <div class="editor" style="margin-top:22px">
+            <div class="panel">
+              <h3>Últimos acessos</h3>
+              <div class="table-wrap"><table class="tbl">
+                <thead><tr><th>Quando</th><th>Entrou por</th><th>Origem</th><th>Aparelho</th></tr></thead>
+                <tbody id="tVisits"></tbody>
+              </table></div>
+            </div>
+            <div class="panel">
+              <h3>Produtos mais vistos</h3>
+              <div id="tTop"></div>
+            </div>
+          </div>
+
+          <details class="adv" style="margin-top:22px">
+            <summary>Configuração do Firebase</summary>
+            <div class="field" style="margin-top:12px"><label for="fbUrl2">Endereço do banco</label><input class="input" id="fbUrl2" autocomplete="off"><small>Deixe vazio e salve para desativar as estatísticas.</small></div>
+            <button class="btn btn-ghost btn-sm" id="fbSave2" type="button">Salvar</button>
+          </details>
+        </div>
+      </section>
+
       <!-- Settings -->
       <section id="settingsView" hidden>
         <div class="section-head"><div><h2>Sua loja</h2><p>Nome, textos da página inicial e contatos para receber pedidos.</p></div></div>
@@ -159,6 +231,7 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="assets/common.js"></script>
+  <script src="assets/analytics.js"></script>
   <script src="assets/admin.js"></script>
 </body>
 </html>

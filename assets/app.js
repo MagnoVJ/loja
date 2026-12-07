@@ -33,6 +33,7 @@
     render();
     renderCart();
     openFromHash();
+    Shop.analytics.track(config);
   }
 
   function applyConfig() {
@@ -110,6 +111,7 @@
     const p = products.find(x => x.id === id);
     if (!p) return;
     current = p; gIndex = 0;
+    Shop.analytics.productView(config, p.id);
     $('mCat').textContent = p.category || '';
     $('mTitle').textContent = p.name;
     $('mPrice').textContent = p.sold ? 'Vendido' : fmt(p.price);

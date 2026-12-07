@@ -133,6 +133,7 @@
       $('aStoreName').textContent = config.name;
       fillSettings();
       renderList();
+      if (T.started) renderTop();
     } catch (err) {
       if (err.status === 401) { toast('Sessão expirada. Entre novamente.', true); auth.token = ''; showLogin(); return; }
       toast('Erro ao carregar dados: ' + err.message, true);
@@ -394,11 +395,229 @@
     } finally { busy = false; btn.disabled = false; btn.textContent = 'Salvar e publicar'; }
   });
 
+  /* ---------- Acessos (analytics) ---------- */
+  const A = window.Shop.analytics;
+  const RULES = {
+    rules: {
+      presence: {
+        '.read': true,
+        $id: {
+          '.write': true,
+          '.validate': "newData.hasChildren(['t'])",
+          t: { '.validate': 'newData.val() == now' },
+          $other: { '.validate': false }
+        }
+      },
+      stats: {
+        '.read': true,
+        $day: {
+          '.validate': '$day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)',
+          views: { '.write': true, '.validate': 'newData.isNumber() && ((!data.exists() && newData.val() == 1) || (data.exists() && newData.val() == data.val() + 1))' },
+          visitors: { '.write': true, '.validate': 'newData.isNumber() && ((!data.exists() && newData.val() == 1) || (data.exists() && newData.val() == data.val() + 1))' },
+          $other: { '.validate': false }
+        }
+      },
+      products: {
+        '.read': true,
+        $pid: { '.write': true, '.validate': '$pid.length <= 40 && newData.isNumber() && ((!data.exists() && newData.val() == 1) || (data.exists() && newData.val() == data.val() + 1))' }
+      },
+      visits: {
+        '.read': true,
+        $id: {
+          '.write': '!data.exists()',
+          '.validate': "newData.hasChildren(['t', 'page', 'device'])",
+          t: { '.validate': 'newData.val() == now' },
+          page: { '.validate': 'newData.isString() && newData.val().length <= 20' },
+          ref: { '.validate': 'newData.isString() && newData.val().length <= 100' },
+          device: { '.validate': 'newData.isString() && newData.val().length <= 20' },
+          isNew: { '.validate': 'newData.isBoolean()' },
+          $other: { '.validate': false }
+        }
+      }
+    }
+  };
+  $('rulesText').textContent = JSON.stringify(RULES, null, 2);
+  $('copyRules').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(RULES, null, 2)); toast('Regras copiadas.'); }
+    catch (e) { toast('Selecione o texto e copie manualmente.', true); }
+  });
+
+  const T = { started: false, days: 30, stats: {}, presence: 0, visits: [], top: {} };
+  const num = new Intl.NumberFormat('pt-BR');
+  const dayFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' });
+  const longDay = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
+  const timeFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+  function daysBack(n) {
+    const out = [];
+    const d = new Date(); d.setHours(12, 0, 0, 0);
+    for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); out.push(x); }
+    return out;
+  }
+
+  function ago(t) {
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 60) return 'agora';
+    if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+    if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
+    return timeFmt.format(new Date(t));
+  }
+
+  function openTraffic() {
+    const url = A.cleanUrl(config.firebaseUrl);
+    $('trafficSetup').hidden = !!url;
+    $('trafficData').hidden = !url;
+    $('fbUrl2').value = url;
+    if (url && !T.started) startTraffic();
+  }
+
+  async function startTraffic() {
+    T.started = true;
+    let db;
+    try { db = await A.connect(config); }
+    catch (e) { T.started = false; return toast(e.message, true); }
+    const fail = e => {
+      $('liveBadge').hidden = true;
+      toast(/permission/i.test(e.message) ? 'O banco recusou a leitura. Confira se as regras foram publicadas.' : 'Erro nas estatísticas: ' + e.message, true);
+    };
+    db.ref('.info/connected').on('value', s => { $('liveBadge').hidden = s.val() !== true; });
+    db.ref('presence').on('value', snap => {
+      const cutoff = Date.now() - 12 * 3600e3;   // ignore ghost sessions
+      let n = 0;
+      snap.forEach(c => { if ((c.val() || {}).t > cutoff) n++; });
+      $('tNow').textContent = num.format(n);
+    }, fail);
+    const from = A.dayKey(daysBack(90)[0]);
+    db.ref('stats').orderByKey().startAt(from).on('value', snap => { T.stats = snap.val() || {}; renderStats(); }, fail);
+    db.ref('visits').limitToLast(50).on('value', snap => {
+      const list = [];
+      snap.forEach(c => { list.push(c.val()); });
+      T.visits = list.reverse();
+      renderVisits();
+    }, fail);
+    db.ref('products').on('value', snap => { T.top = snap.val() || {}; renderTop(); }, fail);
+    setInterval(renderVisits, 60e3);   // refresh "há X min"
+  }
+
+  function renderStats() {
+    const today = T.stats[A.dayKey()] || {};
+    $('tToday').textContent = num.format(today.views || 0);
+    $('tTodayU').textContent = num.format(today.visitors || 0);
+    const days = daysBack(T.days).map(d => ({ d, ...(T.stats[A.dayKey(d)] || {}) }));
+    const total = days.reduce((s, x) => s + (x.views || 0), 0);
+    $('tRangeLabel').textContent = `Visitas em ${T.days} dias`;
+    $('tRange').textContent = num.format(total);
+    renderChart(days, total);
+  }
+
+  function niceMax(v) {
+    if (v <= 4) return 4;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const m = [1, 2, 2.5, 5, 10].find(k => k * p >= v);
+    return m * p;
+  }
+
+  function renderChart(days, total) {
+    const el = $('tChart');
+    if (!total) {
+      el.innerHTML = '<div class="chart-empty">Ainda não há visitas neste período.</div>';
+      return;
+    }
+    const max = niceMax(Math.max(...days.map(x => x.views || 0)));
+    const ticks = [max, max * 3 / 4, max / 2, max / 4, 0].map(v => Number.isInteger(v) ? num.format(v) : '');
+    const mid = days[Math.floor(days.length / 2)].d;
+    el.innerHTML = `
+      <div class="chart-y">${ticks.map(t => `<span>${t}</span>`).join('')}</div>
+      <div class="chart-plot" id="tPlot">
+        <div class="chart-grid"><i></i><i></i><i></i><i></i><i></i></div>
+        ${days.map((x, i) => {
+          const v = x.views || 0;
+          return `<button type="button" class="chart-col${v ? '' : ' zero'}" data-i="${i}" aria-label="${esc(longDay.format(x.d))}: ${v} visitas, ${x.visitors || 0} visitantes"><b style="height:${(v / max) * 100}%"></b></button>`;
+        }).join('')}
+      </div>
+      <div class="chart-x"><span>${dayFmt.format(days[0].d)}</span><span>${dayFmt.format(mid)}</span><span>Hoje</span></div>`;
+    const plot = $('tPlot');
+    const tip = document.createElement('div');
+    tip.className = 'chart-tip'; tip.hidden = true;
+    el.appendChild(tip);
+    const showTip = col => {
+      const x = days[+col.dataset.i];
+      tip.innerHTML = `<b>${esc(longDay.format(x.d))}</b>${num.format(x.views || 0)} visitas · ${num.format(x.visitors || 0)} visitantes`;
+      const r = col.getBoundingClientRect(), base = el.getBoundingClientRect();
+      const bar = col.querySelector('b').getBoundingClientRect();
+      const left = Math.min(Math.max(r.left + r.width / 2 - base.left, 90), base.width - 90);
+      tip.style.left = left + 'px';
+      tip.style.top = (Math.min(bar.top, r.bottom - 2) - base.top) + 'px';
+      tip.hidden = false;
+    };
+    plot.addEventListener('pointerover', e => { const c = e.target.closest('.chart-col'); if (c) showTip(c); });
+    plot.addEventListener('focusin', e => { const c = e.target.closest('.chart-col'); if (c) showTip(c); });
+    plot.addEventListener('pointerleave', () => { tip.hidden = true; });
+    plot.addEventListener('focusout', () => { tip.hidden = true; });
+  }
+
+  function renderVisits() {
+    if (!T.started) return;
+    $('tVisits').innerHTML = T.visits.length ? T.visits.map(v => `
+      <tr>
+        <td>${esc(ago(v.t))}<small>${esc(timeFmt.format(new Date(v.t)))}</small></td>
+        <td>${v.page === 'produto' ? 'Link de produto' : 'Vitrine'}${v.isNew ? '<span class="new-tag">novo</span>' : ''}</td>
+        <td>${esc(v.ref || 'Direto')}</td>
+        <td>${esc(v.device || '')}</td>
+      </tr>`).join('') : '<tr><td colspan="4" class="mini-empty">Nenhum acesso registrado ainda.</td></tr>';
+  }
+
+  function renderTop() {
+    const rows = Object.entries(T.top).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    if (!rows.length) { $('tTop').innerHTML = '<p class="mini-empty">Nenhum produto foi aberto ainda.</p>'; return; }
+    const max = rows[0][1];
+    $('tTop').innerHTML = rows.map(([id, n], i) => {
+      const p = products.find(x => x.id === id);
+      const img = p && p.images && p.images[0] ? thumb(p.images[0]) : `<div class="ph"></div>`;
+      return `<div class="top-row"><span class="rank">${i + 1}</span>${img}
+        <div style="min-width:0"><div class="name">${esc(p ? p.name : 'Produto removido')}</div><div class="bar"><i style="width:${(n / max) * 100}%"></i></div></div>
+        <strong>${num.format(n)}</strong></div>`;
+    }).join('');
+  }
+
+  $('tDays').addEventListener('click', e => {
+    const b = e.target.closest('[data-days]');
+    if (!b) return;
+    T.days = +b.dataset.days;
+    $('tDays').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    renderStats();
+  });
+
+  async function saveFirebaseUrl(raw, btn) {
+    if (busy) return;
+    const url = A.cleanUrl(raw);
+    if (url && !/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url))
+      return toast('Endereço inválido. Ele termina em firebaseio.com ou firebasedatabase.app.', true);
+    const label = btn.textContent;
+    busy = true; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Salvando…';
+    try {
+      const latest = await readJSON('config.json', {});
+      const next = { ...latest, firebaseUrl: url };
+      await commit(url ? 'Ativa estatísticas de acesso' : 'Desativa estatísticas de acesso', [{ path: 'config.json', text: JSON.stringify(next, null, 2) + '\n' }]);
+      const changed = A.cleanUrl(config.firebaseUrl) !== url;
+      config = { ...config, firebaseUrl: url };
+      toast(url ? 'Ativado! A loja começa a contar visitas em cerca de 1 minuto.' : 'Estatísticas desativadas.');
+      if (changed && T.started) { location.reload(); return; }
+      openTraffic();
+    } catch (err) {
+      toast('Erro ao salvar: ' + err.message, true);
+    } finally { busy = false; btn.disabled = false; btn.textContent = label; }
+  }
+  $('fbSave').addEventListener('click', e => saveFirebaseUrl($('fbUrl').value, e.currentTarget));
+  $('fbSave2').addEventListener('click', e => saveFirebaseUrl($('fbUrl2').value, e.currentTarget));
+
   /* ---------- Navigation ---------- */
   function show(view) {
     $('listView').hidden = view !== 'products';
     $('editView').hidden = view !== 'edit';
     $('settingsView').hidden = view !== 'settings';
+    $('trafficView').hidden = view !== 'traffic';
+    if (view === 'traffic') openTraffic();
     document.querySelectorAll('[data-tab]').forEach(b =>
       b.setAttribute('aria-selected', String(b.dataset.tab === (view === 'edit' ? 'products' : view))));
   }
