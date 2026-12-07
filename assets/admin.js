@@ -28,6 +28,8 @@
     if (!r.ok) {
       let msg = r.status + '';
       try { msg = (await r.json()).message || msg; } catch (e) { /* ignore */ }
+      if (r.status === 403 && /personal access token|not accessible/i.test(msg))
+        msg = 'o token não tem permissão de escrita. No GitHub, edite o token e coloque Contents como "Read and write" para o repositório da loja.';
       const err = new Error(msg); err.status = r.status; throw err;
     }
     if (opts.accept === 'application/vnd.github.raw+json') return r.text();
@@ -591,6 +593,7 @@
   async function saveFirebaseUrl(raw, btn) {
     if (busy) return;
     const url = A.cleanUrl(raw);
+    if (!url && btn.id === 'fbSave') return toast('Cole o endereço do banco antes de salvar.', true);
     if (url && !/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url))
       return toast('Endereço inválido. Ele termina em firebaseio.com ou firebasedatabase.app.', true);
     const label = btn.textContent;
